@@ -16,7 +16,7 @@ const payload = {
 
 test("keyless browser AI is the default rewriting provider", () => {
   assert.equal(DEFAULT_REWRITING_PROVIDER, "browser-ai");
-  assert.deepEqual(availableRewritingProviders(), ["openai", "browser-ai"]);
+  assert.deepEqual(availableRewritingProviders(), ["gemini", "openai", "browser-ai"]);
 });
 
 test("passes the reading target and blocks to a replaceable adapter", async () => {
@@ -76,4 +76,17 @@ test("propagates provider errors so the existing fail-open path can restore orig
     }),
     /service unavailable/,
   );
+});
+
+test("Gemini adapter uses structured output and developer authentication", async () => {
+  const { simplifyWithGemini } = await import("../extension/gemini.js");
+  const result = await simplifyWithGemini({apiKey:"test-only",payload,fetchImpl:async (url, options) => {
+    assert.match(url,/generativelanguage\.googleapis\.com/);
+    assert.equal(options.headers["x-goog-api-key"],"test-only");
+    assert.equal(JSON.parse(options.body).generationConfig.responseMimeType,"application/json");
+    return {ok:true,json:async()=>({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({blocks:payload.blocks})}]}}]})};
+  }});
+  assert.deepEqual(result,payload.blocks);
+  await assert.rejects(simplifyWithGemini({payload}),/credentials/);
+  await assert.rejects(simplifyWithGemini({apiKey:"test-only",payload,fetchImpl:async()=>({ok:false,status:429})}),/429/);
 });
