@@ -1,3 +1,4 @@
+import { simplifyWithGemini } from "./gemini.js";
 import { simplifyWithOpenAI } from "./openai.js";
 import { simplifyWithBrowserAI } from "./browser-ai.js";
 
@@ -7,6 +8,7 @@ import { simplifyWithBrowserAI } from "./browser-ai.js";
 export const DEFAULT_REWRITING_PROVIDER = "browser-ai";
 
 const providers = Object.freeze({
+  gemini: simplifyWithGemini,
   openai: simplifyWithOpenAI,
   "browser-ai": simplifyWithBrowserAI,
 });
