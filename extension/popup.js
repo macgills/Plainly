@@ -20,6 +20,40 @@ populateSchemes();
 populateDibelsPeriods();
 bindEvents();
 const ready = loadSettings();
+const engineStatus = document.querySelector("#engine-status");
+const setup = document.createElement("button");
+setup.type = "button";
+setup.textContent = "Set up local AI";
+setup.hidden = true;
+engineStatus.after(setup);
+async function checkModel() {
+  try {
+    const state = await globalThis.LanguageModel?.availability();
+    setup.hidden = !["downloadable", "downloading"].includes(state);
+    engineStatus.textContent = state === "available" ? "Local AI ready. No API key required." : setup.hidden ? "Local AI is not available on this device or browser." : "Local AI needs a one-time model download. Keep this popup open during setup.";
+  } catch (error) { engineStatus.textContent = String(error); }
+}
+setup.addEventListener("click", async () => {
+  setup.disabled = true;
+  try {
+    const session = await globalThis.LanguageModel.create({
+      monitor(monitor) {
+        monitor.addEventListener("downloadprogress", event => {
+          engineStatus.textContent = "Downloading local AI: " + Math.round(event.loaded * 100) + "%";
+        });
+      },
+    });
+    session.destroy();
+    await checkModel();
+    await reloadActivePage();
+  } catch (error) { engineStatus.textContent = "Setup failed: " + String(error); }
+  finally { setup.disabled = false; }
+});
+void checkModel();
+async function reloadActivePage() {
+  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+  if (tab?.id != null && /^https?:/.test(tab.url ?? "")) await chrome.tabs.reload(tab.id);
+}
 
 function populateSchemes() {
   scheme.replaceChildren(...[...definitions.values()].map((definition) => option(definition.id, definition.name)));
@@ -77,6 +111,7 @@ async function loadSettings() {
 async function updateSettings(settings) {
   const response = await send({ type: "PLAINLY_UPDATE_SETTINGS", settings });
   if (!response?.ok) console.error(response?.error ?? "Could not save settings");
+  else await reloadActivePage();
 }
 
 function renderSettings(settings) {
