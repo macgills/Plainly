@@ -53,7 +53,7 @@ async function getPublicSettings() {
   return {
     enabled: typeof stored.enabled === "boolean" ? stored.enabled : DEFAULT_SETTINGS.enabled,
     scheme: hasReadingTarget ? stored.scheme : DEFAULT_SETTINGS.scheme,
-    level: hasReadingTarget && typeof stored.level === "string" ? stored.level : DEFAULT_SETTINGS.level,
+    level: typeof stored.level === "string" ? stored.level : DEFAULT_SETTINGS.level,
     dibelsPeriod: typeof stored.dibelsPeriod === "string" ? stored.dibelsPeriod : DEFAULT_SETTINGS.dibelsPeriod,
     dibelsMazeScore: typeof stored.dibelsMazeScore === "string" ? stored.dibelsMazeScore : DEFAULT_SETTINGS.dibelsMazeScore,
   };
