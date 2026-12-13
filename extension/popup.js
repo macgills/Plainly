@@ -48,7 +48,8 @@ function bindEvents() {
 
   level.addEventListener("change", () => {
     renderTargetDetails();
-    void ready.then(() => updateSettings({ level: level.value }));
+    const selected = { scheme: scheme.value, level: level.value };
+    void ready.then(() => updateSettings(selected));
   });
 
   dibelsPeriod.addEventListener("change", () => {
