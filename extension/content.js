@@ -5,7 +5,7 @@
   async function bootstrap() {
     const settingsResponse = await chrome.runtime.sendMessage({ type: "PLAINLY_GET_SETTINGS" });
     const settings = settingsResponse?.settings;
-    if (!settingsResponse?.ok || !settings?.enabled || !settings.hasApiKey) {
+    if (!settingsResponse?.ok || !settings?.enabled) {
       leaveAdjustedMode();
       return;
     }
@@ -90,7 +90,7 @@
     indicator.dataset.engine = "kmp";
     indicator.dataset.articleKind = article.kind;
 
-    let firstBatch = true;
+    let completed = 0;
     while (!session.isComplete()) {
       const requested = [...session.nextBatch()];
       if (requested.length === 0) break;
@@ -116,13 +116,9 @@
           response.blocks.map((block) => block.id),
           response.blocks.map((block) => block.text),
         )];
-        const allReady = applyDecisions(decisions, blocksByKey);
+        applyDecisions(decisions, blocksByKey);
 
-        if (firstBatch && !allReady) {
-          revealUnfinishedBlocks(blocks);
-          markIndicatorUnavailable(indicator, "The adjusted response did not pass Plainly's fidelity checks.");
-          return;
-        }
+
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         try {
@@ -133,15 +129,13 @@
         console.warn("Plainly could not adjust a block; restoring original text.", error);
         for (const block of domBatch) block.element.dataset.plainlyState = "error";
 
-        if (firstBatch) {
-          revealUnfinishedBlocks(blocks);
-          markIndicatorUnavailable(indicator, reason);
-          return;
-        }
+
       }
 
-      firstBatch = false;
+      completed += requested.length;
+      indicator.title = `Processed ${completed} of ${blocks.length} paragraphs. Click to show original text.`;
     }
+    revealUnfinishedBlocks(blocks);
   }
 
   function toPromptTarget(target) {
