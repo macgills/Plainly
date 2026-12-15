@@ -5,11 +5,11 @@ export async function simplifyWithBrowserAI({ payload }) {
   if (!model?.create || !model?.availability) {
     throw new Error("This Chrome version does not offer the built-in language model. Plainly cannot adjust this page on this device yet.");
   }
-  const availability = await model.availability();
+  const availability = await model.availability({ expectedOutputs: [{ type: "text", languages: ["en"] }] });
   if (availability !== "available") {
     throw new Error(`Chrome's built-in language model is ${availability}. Plainly cannot adjust this page yet.`);
   }
-  const session = await model.create();
+  const session = await model.create({ expectedOutputs: [{ type: "text", languages: ["en"] }] });
   try {
     const output = [];
     for (const block of payload.blocks) {
