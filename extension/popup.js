@@ -28,7 +28,7 @@ setup.hidden = true;
 engineStatus.after(setup);
 async function checkModel() {
   try {
-    const state = await globalThis.LanguageModel?.availability();
+    const state = await globalThis.LanguageModel?.availability({ expectedOutputs: [{ type: "text", languages: ["en"] }] });
     setup.hidden = !["downloadable", "downloading"].includes(state);
     engineStatus.textContent = state === "available" ? "Local AI ready. No API key required." : setup.hidden ? "Local AI is not available on this device or browser." : "Local AI needs a one-time model download. Keep this popup open during setup.";
   } catch (error) { engineStatus.textContent = String(error); }
@@ -37,6 +37,7 @@ setup.addEventListener("click", async () => {
   setup.disabled = true;
   try {
     const session = await globalThis.LanguageModel.create({
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
       monitor(monitor) {
         monitor.addEventListener("downloadprogress", event => {
           engineStatus.textContent = "Downloading local AI: " + Math.round(event.loaded * 100) + "%";
